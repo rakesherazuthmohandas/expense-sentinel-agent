@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Sentinel — Enterprise AgentOps &amp; HITL Console</title>
+  <link rel="stylesheet" href="/dashboard/static/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">ES</div>
+        <div>
+          <h1>Expense Sentinel Agent</h1>
+          <p class="subtitle">Multi-Agent ADK Governance &bull; Human-in-the-Loop Approvals &bull; OpenTelemetry Observability</p>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span class="pill pill-flash" id="pill-fast-model">Flash Tier: loading...</span>
+        <span class="pill pill-pro" id="pill-pro-model">Pro Tier: loading...</span>
+        <span class="pill pill-ok" id="pill-health">Status: Healthy</span>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Claims Audited</span>
+        <strong class="kpi-value" id="kpi-total-claims">0</strong>
+      </div>
+      <div class="kpi-card kpi-warn">
+        <span class="kpi-label">Pending HITL Approvals</span>
+        <strong class="kpi-value" id="kpi-pending-hitl">0</strong>
+      </div>
+      <div class="kpi-card kpi-ok">
+        <span class="kpi-label">Auto-Approved (&lt; $100)</span>
+        <strong class="kpi-value" id="kpi-auto-approved">0</strong>
+      </div>
+      <div class="kpi-card kpi-info">
+        <span class="kpi-label">Recorded OTel Spans</span>
+        <strong class="kpi-value" id="kpi-spans">0</strong>
+      </div>
+    </section>
+
+    <main class="workspace-grid">
+      <!-- Left Column: Interactive Claim Studio -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Submit Synthetic Expense Claim</h2>
+          <span class="badge">ADK Multi-Agent Pipeline</span>
+        </div>
+
+        <div class="preset-bar">
+          <span class="preset-label">Quick Demo Scenarios:</span>
+          <button type="button" class="btn-chip" data-preset="low">Routine Meal ($42)</button>
+          <button type="button" class="btn-chip" data-preset="hitl">High-Value Travel ($1,450)</button>
+          <button type="button" class="btn-chip" data-preset="fraud">Watchlist Vendor ($290)</button>
+          <button type="button" class="btn-chip btn-chip-danger" data-preset="injection">Prompt Injection Attack</button>
+          <button type="button" class="btn-chip" data-preset="pii">PII Redaction Demo</button>
+        </div>
+
+        <form id="claim-form" class="claim-form">
+          <div class="form-row">
+            <label>
+              Claim ID
+              <input type="text" name="claim_id" id="f-claim-id" value="EXP-2026-1001" required />
+            </label>
+            <label>
+              Employee ID
+              <input type="text" name="employee_id" id="f-employee-id" value="emp-alex-01" required />
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Amount (USD)
+              <input type="number" step="0.01" name="amount_usd" id="f-amount" value="42.00" required />
+            </label>
+            <label>
+              Category
+              <select name="category" id="f-category">
+                <option value="meals">meals</option>
+                <option value="travel">travel</option>
+                <option value="lodging">lodging</option>
+                <option value="software">software</option>
+                <option value="equipment">equipment</option>
+                <option value="client_entertainment">client_entertainment</option>
+                <option value="training">training</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Vendor Name
+              <input type="text" name="vendor_name" id="f-vendor" value="Harbor Bistro Cafe" required />
+            </label>
+            <label>
+              City &amp; Date
+              <div class="inline-pair">
+                <input type="text" name="city" id="f-city" value="Austin" required />
+                <input type="date" name="expense_date" id="f-date" value="2026-11-20" required />
+              </div>
+            </label>
+          </div>
+
+          <label>
+            Business Justification (Untrusted Data Screened by Guardrails &amp; PII Redactor)
+            <textarea name="description" id="f-desc" rows="3" required>Team lunch during architecture design session.</textarea>
+          </label>
+
+          <div class="form-footer">
+            <label class="checkbox-label">
+              <input type="checkbox" name="receipt_attached" id="f-receipt" checked />
+              Itemized Receipt Attached
+            </label>
+            <button type="submit" class="btn-primary">Run Multi-Agent Audit</button>
+          </div>
+        </form>
+
+        <div id="audit-output" class="audit-output hidden"></div>
+      </section>
+
+      <!-- Right Column: Human-in-the-Loop Approval Queue -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Human-in-the-Loop Approval Queue</h2>
+          <button type="button" class="btn-ghost" id="btn-refresh">Refresh</button>
+        </div>
+        <p class="panel-note">
+          Claims &ge; $100, policy exceptions, duplicates, or watchlist vendors pause execution here until a human manager approves or rejects.
+        </p>
+        <div id="hitl-queue" class="hitl-queue">
+          <div class="empty-state">No paused claims awaiting manager sign-off.</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Observability & Policy Knowledge Base Inspector -->
+    <section class="panel panel-wide">
+      <div class="tabs">
+        <button type="button" class="tab active" data-tab="audit-tab">Intent vs. Outcome Ledger</button>
+        <button type="button" class="tab" data-tab="trace-tab">OpenTelemetry Traces</button>
+        <button type="button" class="tab" data-tab="policy-tab">Policy Vector Search</button>
+        <button type="button" class="tab" data-tab="claims-tab">Persistent Claim Ledger</button>
+      </div>
+
+      <div id="audit-tab" class="tab-content active">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Action ID</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Intended Goal</th>
+                <th>Outcome</th>
+                <th>Latency</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="trace-tab" class="tab-content">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Trace ID</th>
+                <th>Span</th>
+                <th>Parent Span</th>
+                <th>Status</th>
+                <th>Duration</th>
+                <th>Attributes</th>
+              </tr>
+            </thead>
+            <tbody id="trace-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="policy-tab" class="tab-content">
+        <div class="policy-search-bar">
+          <input type="text" id="policy-query" placeholder="Ask corporate policy vector store (e.g., hotel cap San Francisco, receipt limit, duplicate claims)..." />
+          <button type="button" class="btn-primary" id="btn-policy-search">Search Policies</button>
+        </div>
+        <div id="policy-results" class="policy-results"></div>
+      </div>
+
+      <div id="claims-tab" class="tab-content">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Claim ID</th>
+                <th>Employee</th>
+                <th>Amount</th>
+                <th>Category</th>
+                <th>Vendor</th>
+                <th>Risk</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="claims-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/dashboard/static/app.js"></script>
+</body>
+</html>
